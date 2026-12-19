@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   TrainFront,
   Plane,
@@ -28,7 +28,7 @@ import {
 } from '@snowball/engine';
 import { RadialRing } from '../components/RadialRing';
 import { useSnowball } from '../lib/store';
-import { askCopilotApi, notifyFamilyApi } from '../lib/api';
+import { askCopilotApi, getSavedPlanApi, isBackendConfigured, notifyFamilyApi, planRescueApi } from '../lib/api';
 
 function modeIcon(mode: Mode) {
   switch (mode) {
@@ -54,6 +54,7 @@ const COPILOT_CHIPS = [
 ];
 
 export const RecoveryPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const {
     journey,
     disruption,
@@ -61,10 +62,15 @@ export const RecoveryPage: React.FC = () => {
     hasJourney,
     plan,
     engineSource,
+    setJourney,
     setDisruption,
+    setOptions,
+    setEngineSource,
     addUserOption,
     loadDemo,
   } = useSnowball();
+
+  const [sharePlanId, setSharePlanId] = useState<string | null>(null);
 
   const [checkedIds, setCheckedIds] = useState<Record<string, boolean>>({});
   const [expandedMathId, setExpandedMathId] = useState<string | null>(null);
@@ -91,6 +97,40 @@ export const RecoveryPage: React.FC = () => {
       setCopilotSource('template');
     }
   }, [plan]);
+
+  // Load shared plan if ?planId= is present in URL
+  const queryPlanId = searchParams.get('planId');
+  useEffect(() => {
+    if (!queryPlanId || !isBackendConfigured()) return;
+    let active = true;
+    void getSavedPlanApi(queryPlanId).then((saved) => {
+      if (!active || !saved) return;
+      setJourney(saved.journey);
+      setDisruption(saved.disruption);
+      if (Array.isArray(saved.options)) setOptions(saved.options);
+      setSharePlanId(queryPlanId);
+      setEngineSource('aws');
+    });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queryPlanId]);
+
+  // Sync with AWS Lambda /plan when backend URL is configured
+  useEffect(() => {
+    if (!hasJourney || !isBackendConfigured()) return;
+    let active = true;
+    void planRescueApi(journey, disruption, effectiveOptions).then((res) => {
+      if (!active) return;
+      setEngineSource(res.source);
+      if (res.planId) setSharePlanId(res.planId);
+    });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasJourney, journey, disruption, effectiveOptions.length]);
 
   if (!hasJourney || !plan) {
     return (
@@ -152,9 +192,13 @@ export const RecoveryPage: React.FC = () => {
 
   const handleNotifyFamily = async () => {
     const rec = plan.recommended;
-    const summary = rec
+    const shareLink = sharePlanId
+      ? `${window.location.origin}/#/recovery?planId=${encodeURIComponent(sharePlanId)}`
+      : '';
+    const baseSummary = rec
       ? `Snowball update (simulated data): ${rec.label} arrives ${formatTimeStr12h(rec.arrives)} (${formatCurrency(rec.fare, currency)}). Event deadline ${formatTimeStr12h(primaryMoment?.deadline)} protected.`
       : `Snowball update (simulated data): Trip disrupted by ${formatDelayLabel(delayMin)}. No route fits current constraints yet.`;
+    const summary = shareLink ? `${baseSummary} View plan: ${shareLink}` : baseSummary;
 
     if (navigator.share) {
       try {
