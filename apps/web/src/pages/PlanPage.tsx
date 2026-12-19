@@ -953,9 +953,11 @@ export const PlanPage: React.FC = () => {
                             ? `${node.priority === 'must' ? 'Hard deadline' : node.priority}`
                             : node.mode === 'hotel'
                             ? 'Check-in · can be deferred'
-                            : edgeOut
+                            : node.mode === 'train' && i === 0
+                            ? 'Arrival time · leg 1'
+                            : edgeOut && edgeOut.kind === 'connection'
                             ? edgeOut.label
-                            : `Arrival time · leg ${i + 1}`}
+                            : `Departure · buffer checked`}
                         </span>
                       </div>
                     </div>

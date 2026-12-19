@@ -221,9 +221,9 @@ export const HomePage: React.FC<HomePageProps> = ({ onLoadDemo }) => {
 
           {/* Floating badge: TRAIN · LEG 1 */}
           <motion.div
-            initial={{ y: 8, opacity: 0 }}
+            initial={{ y: 6, opacity: 1 }}
             animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
+            transition={{ duration: 0.45 }}
             className="hidden sm:block absolute top-2 left-2 xl:left-6 z-20 glass-card glass-glow-coral !rounded-[20px] px-4 py-3 -rotate-2 max-w-[205px]"
           >
             <div className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[#FF99A5]">
@@ -236,9 +236,9 @@ export const HomePage: React.FC<HomePageProps> = ({ onLoadDemo }) => {
 
           {/* Floating badge: FLIGHT · LEG 2 */}
           <motion.div
-            initial={{ y: -8, opacity: 0 }}
+            initial={{ y: -6, opacity: 1 }}
             animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
+            transition={{ duration: 0.45 }}
             className="hidden sm:block absolute top-5 right-0 xl:right-2 z-20 glass-card glass-glow-coral !rounded-[20px] px-4 py-3 rotate-2 max-w-[180px]"
           >
             <div className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[#FF99A5]">
@@ -249,9 +249,9 @@ export const HomePage: React.FC<HomePageProps> = ({ onLoadDemo }) => {
 
           {/* Center LIVE RESCUE · SIMULATED glass card */}
           <motion.div
-            initial={{ scale: 0.96, opacity: 0 }}
+            initial={{ scale: 0.98, opacity: 1 }}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.55 }}
+            transition={{ duration: 0.4 }}
             className="relative z-10 w-full max-w-[440px] glass-card !rounded-[26px] p-6 sm:p-7 sm:rotate-[1.5deg] border-white/15"
             style={{
               background:
@@ -306,9 +306,9 @@ export const HomePage: React.FC<HomePageProps> = ({ onLoadDemo }) => {
 
           {/* Floating badge: YOUR STAY */}
           <motion.div
-            initial={{ y: 10, opacity: 0 }}
+            initial={{ y: 6, opacity: 1 }}
             animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.25 }}
+            transition={{ duration: 0.45 }}
             className="hidden sm:block absolute bottom-2 left-2 xl:left-4 z-20 glass-card glass-glow-amber !rounded-[20px] px-4 py-3 -rotate-2 max-w-[215px]"
           >
             <div className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[#FCD48B]">
@@ -321,9 +321,9 @@ export const HomePage: React.FC<HomePageProps> = ({ onLoadDemo }) => {
 
           {/* Floating badge: BEST FEASIBLE ROUTE */}
           <motion.div
-            initial={{ y: 10, opacity: 0 }}
+            initial={{ y: 6, opacity: 1 }}
             animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.35 }}
+            transition={{ duration: 0.45 }}
             className="hidden sm:block absolute bottom-0 right-0 xl:right-3 z-20 glass-card glass-glow-mint !rounded-[20px] px-4 py-3 rotate-[1.5deg] max-w-[230px]"
           >
             <div className="text-[10px] font-semibold tracking-[0.14em] uppercase text-mint">

@@ -365,9 +365,55 @@ export const RecoveryPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Interactive SVG flow diagram */}
-            <div className="relative overflow-x-auto py-2">
-              <svg viewBox="0 0 640 240" className="w-full min-w-[460px] h-auto" role="img" aria-label="Ripple dependency diagram">
+            {/* Mobile stacked ripple flow (< sm) — zero horizontal overflow */}
+            <div className="sm:hidden space-y-2.5">
+              <div className="rounded-2xl border border-coral/55 bg-[#1C142B]/85 px-4 py-3">
+                <div className="text-xs font-display font-semibold text-snowText">
+                  {trainLeg ? `${trainLeg.mode[0].toUpperCase() + trainLeg.mode.slice(1)} · Leg 1` : 'Leg 1'}
+                </div>
+                <div className="text-[11px] text-[#FFADB6]">
+                  {delayMin > 0 ? `Delayed ${formatDelayLabel(delayMin).replace(' late', '')}` : 'On time'}
+                </div>
+              </div>
+              {nextLeg && (
+                <div className="rounded-2xl border border-coral/45 bg-[#1C142B]/85 px-4 py-3">
+                  <div className="text-xs font-display font-semibold text-snowText">
+                    {nextLeg.mode[0].toUpperCase() + nextLeg.mode.slice(1)} · Leg 2
+                  </div>
+                  <div className="text-[11px] text-[#FFADB6]">
+                    {plan.ripple.brokenLegIds.includes(nextLeg.id) ? 'Missed' : 'Clear'}
+                  </div>
+                </div>
+              )}
+              {hotelLeg && (
+                <div className="rounded-2xl border border-amber/50 bg-[#1F1C2A]/85 px-4 py-3">
+                  <div className="text-xs font-display font-semibold text-snowText">Your stay</div>
+                  <div className="text-[11px] text-[#FCD48B]">
+                    {plan.ripple.affectedLegIds.includes(hotelLeg.id) ? 'Check-in deferred' : 'Optional'}
+                  </div>
+                </div>
+              )}
+              <div className="rounded-2xl border border-mint/60 bg-[#0A252E]/88 px-4 py-3">
+                <div className="text-xs font-display font-semibold text-snowText">
+                  {plan.recommended ? `Alt route · ${plan.recommended.label}` : 'No match'}
+                </div>
+                <div className="text-[11px] text-mint">
+                  {plan.recommended ? 'Best feasible route' : 'Needs adjustment'}
+                </div>
+              </div>
+              <div className="rounded-2xl border border-mint/65 bg-gradient-to-br from-[#0B2E38] to-[#1A2A55] px-4 py-3">
+                <div className="text-[10px] font-semibold tracking-[0.12em] uppercase text-mint flex items-center gap-1">
+                  <Lock className="w-2.5 h-2.5" /> Deadline
+                </div>
+                <div className="text-sm font-display font-bold text-snowText mt-0.5">
+                  {primaryMoment?.name || 'Your event'}
+                </div>
+              </div>
+            </div>
+
+            {/* Desktop interactive SVG flow diagram */}
+            <div className="hidden sm:flex flex-1 items-center relative py-2">
+              <svg viewBox="0 0 640 240" className="w-full h-auto" role="img" aria-label="Ripple dependency diagram">
                 {/* Connecting dashed paths */}
                 <path
                   d="M150 120 C 195 120, 200 48, 250 48"

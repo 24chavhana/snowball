@@ -223,7 +223,7 @@ export const WinterBackground: React.FC<Props> = ({ variant }) => {
   const t = tints[variant];
 
   return (
-    <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden select-none" aria-hidden="true">
+    <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none" aria-hidden="true">
       {/* 1. Base vertical gradient */}
       <div
         className="absolute inset-0"

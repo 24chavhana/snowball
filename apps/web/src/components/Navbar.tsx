@@ -136,7 +136,13 @@ export const Navbar: React.FC<NavbarProps> = ({ hasDelayAlert, onLoadDemo, showL
 
       {/* Mobile drawer */}
       {open && (
-        <div className="md:hidden mt-2 mx-auto max-w-[1340px] glass-card p-3 flex flex-col gap-1.5">
+        <div
+          className="md:hidden mt-2 mx-auto max-w-[1340px] rounded-[24px] p-3 flex flex-col gap-1.5 border border-white/15 shadow-glass"
+          style={{
+            background: 'rgba(8, 15, 42, 0.96)',
+            backdropFilter: 'blur(20px)',
+          }}
+        >
           {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.to}
@@ -144,10 +150,10 @@ export const Navbar: React.FC<NavbarProps> = ({ hasDelayAlert, onLoadDemo, showL
               end={item.to === '/'}
               onClick={() => setOpen(false)}
               className={({ isActive }) =>
-                `px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                `px-4 py-2.5 rounded-full text-sm font-medium transition-colors ${
                   isActive
-                    ? 'bg-gradient-to-r from-mint to-peri text-[#06122B] font-semibold'
-                    : 'text-snowDim hover:text-snowText hover:bg-white/5'
+                    ? 'bg-gradient-to-r from-mint to-peri !text-[#06122B] font-semibold'
+                    : '!text-[#F2F5FF] hover:bg-white/10'
                 }`
               }
             >
@@ -157,7 +163,7 @@ export const Navbar: React.FC<NavbarProps> = ({ hasDelayAlert, onLoadDemo, showL
           <button
             type="button"
             onClick={handleDemo}
-            className="mt-1 btn-primary py-2 text-sm font-semibold w-full"
+            className="mt-1 btn-primary py-2.5 text-sm font-semibold w-full !text-[#06122B]"
           >
             {isHome ? 'Try the demo' : 'Load demo journey'}
           </button>

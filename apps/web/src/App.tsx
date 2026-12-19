@@ -24,14 +24,14 @@ function AppShell() {
   const hasDelayAlert = Boolean(disruption.cancelled) || (disruption.delayMin ?? 0) > 0;
 
   return (
-    <div className="relative min-h-screen flex flex-col">
+    <div className="relative min-h-screen flex flex-col isolate">
       <WinterBackground variant={variant} />
       <Navbar
         hasDelayAlert={hasDelayAlert && (variant === 'radar' || variant === 'recovery')}
         showLoadDemoBtn={variant === 'recovery'}
         onLoadDemo={loadDemo}
       />
-      <main className="flex-1">
+      <main className="relative z-10 flex-1">
         <Routes>
           <Route path="/" element={<HomePage onLoadDemo={loadDemo} />} />
           <Route path="/plan" element={<PlanPage />} />

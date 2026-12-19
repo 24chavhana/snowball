@@ -10,6 +10,7 @@ import type {
 } from '@snowball/engine';
 import {
   buildGraph,
+  formatCurrency,
   generateSimulatedOptions,
   rescue,
   sweep,
@@ -222,7 +223,7 @@ export async function askCopilotApi(
     const flight = plan.evaluated.find((o) => o.mode === 'flight');
     if (flight && !flight.feasible && flight.overBy) {
       return {
-        answer: `The flight reaches the venue earlier, but its fare exceeds your budget limit by ${flight.overBy}. Snowball filtered it out because simulated data shows it violates your cost cap.`,
+        answer: `The flight reaches the venue earlier, but its fare exceeds your budget limit by ${formatCurrency(flight.overBy, journey.budget.currency)}. Snowball filtered it out because simulated data shows it violates your cost cap.`,
         source: 'template',
         checked: true,
       };
