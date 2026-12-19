@@ -24,7 +24,7 @@ Conditions:
 
 Globals:
   Function:
-    Runtime: nodejs20.x
+    Runtime: nodejs24.x
     Architectures: [x86_64]
     MemorySize: 256
     Timeout: 5
@@ -116,13 +116,13 @@ Resources:
     Properties:
       TopicName: SnowballRecoveryUpdates
 
-  # ---- Lambda Functions (least-privilege IAM per function) ----
+  # ---- Lambda Functions (pre-bundled via backend/scripts/bundle.mjs; least-privilege IAM) ----
 
   AnalyzeFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: .
-      Handler: analyze.handler
+      CodeUri: build/analyze
+      Handler: index.handler
       Events:
         AnalyzeRoute:
           Type: HttpApi
@@ -130,19 +130,12 @@ Resources:
             ApiId: !Ref SnowballApi
             Path: /analyze
             Method: POST
-    Metadata:
-      BuildMethod: esbuild
-      BuildProperties:
-        Minify: true
-        Target: es2022
-        EntryPoints:
-          - src/handlers/analyze.ts
 
   PlanFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: .
-      Handler: plan.handler
+      CodeUri: build/plan
+      Handler: index.handler
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref ItinerariesTable
@@ -155,19 +148,12 @@ Resources:
             ApiId: !Ref SnowballApi
             Path: /plan
             Method: POST
-    Metadata:
-      BuildMethod: esbuild
-      BuildProperties:
-        Minify: true
-        Target: es2022
-        EntryPoints:
-          - src/handlers/plan.ts
 
   GetPlanFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: .
-      Handler: getPlan.handler
+      CodeUri: build/getPlan
+      Handler: index.handler
       Policies:
         - DynamoDBReadPolicy:
             TableName: !Ref ItinerariesTable
@@ -178,19 +164,12 @@ Resources:
             ApiId: !Ref SnowballApi
             Path: /plan/{id}
             Method: GET
-    Metadata:
-      BuildMethod: esbuild
-      BuildProperties:
-        Minify: true
-        Target: es2022
-        EntryPoints:
-          - src/handlers/getPlan.ts
 
   WhatIfFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: .
-      Handler: whatif.handler
+      CodeUri: build/whatif
+      Handler: index.handler
       Events:
         WhatIfRoute:
           Type: HttpApi
@@ -198,19 +177,12 @@ Resources:
             ApiId: !Ref SnowballApi
             Path: /whatif
             Method: POST
-    Metadata:
-      BuildMethod: esbuild
-      BuildProperties:
-        Minify: true
-        Target: es2022
-        EntryPoints:
-          - src/handlers/whatif.ts
 
   TicketUploadUrlFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: .
-      Handler: ticketUploadUrl.handler
+      CodeUri: build/ticketUploadUrl
+      Handler: index.handler
       Policies:
         - Statement:
             - Effect: Allow
@@ -223,19 +195,12 @@ Resources:
             ApiId: !Ref SnowballApi
             Path: /ticket/upload-url
             Method: POST
-    Metadata:
-      BuildMethod: esbuild
-      BuildProperties:
-        Minify: true
-        Target: es2022
-        EntryPoints:
-          - src/handlers/ticketUploadUrl.ts
 
   TicketParseFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: .
-      Handler: ticketParse.handler
+      CodeUri: build/ticketParse
+      Handler: index.handler
       Timeout: 20
       Policies:
         - Statement:
@@ -259,19 +224,12 @@ Resources:
             ApiId: !Ref SnowballApi
             Path: /ticket/parse
             Method: POST
-    Metadata:
-      BuildMethod: esbuild
-      BuildProperties:
-        Minify: true
-        Target: es2022
-        EntryPoints:
-          - src/handlers/ticketParse.ts
 
   CopilotFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: .
-      Handler: copilot.handler
+      CodeUri: build/copilot
+      Handler: index.handler
       Timeout: 20
       Policies:
         - Statement:
@@ -291,20 +249,13 @@ Resources:
             ApiId: !Ref SnowballApi
             Path: /explain
             Method: POST
-    Metadata:
-      BuildMethod: esbuild
-      BuildProperties:
-        Minify: true
-        Target: es2022
-        EntryPoints:
-          - src/handlers/copilot.ts
 
   NotifyFunction:
     Type: AWS::Serverless::Function
     Condition: CreateNotifyTopic
     Properties:
-      CodeUri: .
-      Handler: notify.handler
+      CodeUri: build/notify
+      Handler: index.handler
       Environment:
         Variables:
           NOTIFY_TOPIC_ARN: !Ref NotifyTopic
@@ -318,13 +269,6 @@ Resources:
             ApiId: !Ref SnowballApi
             Path: /notify
             Method: POST
-    Metadata:
-      BuildMethod: esbuild
-      BuildProperties:
-        Minify: true
-        Target: es2022
-        EntryPoints:
-          - src/handlers/notify.ts
 
 Outputs:
   ApiUrl:

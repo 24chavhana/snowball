@@ -8,6 +8,8 @@ dist/
 build/
 packages/engine/dist/
 apps/web/dist/
+backend/build/
+backend/dist/
 
 # Environment & secrets
 .env

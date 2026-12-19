@@ -18,8 +18,8 @@
     "lint": "npm --workspace=apps/web run lint",
     "batch": "npm --workspace=packages/engine run batch",
     "verify": "npm run lint && npm run typecheck && npm run test && npm run build",
-    "deploy:backend": "cd backend && sam build && sam deploy",
-    "deploy:backend:guided": "cd backend && sam build && sam deploy --guided",
+    "deploy:backend": "npm --prefix backend run bundle && cd backend && sam build && sam deploy",
+    "deploy:backend:guided": "npm --prefix backend run bundle && cd backend && sam build && sam deploy --guided",
     "seed": "node --experimental-strip-types backend/scripts/seed.ts"
   },
   "engines": {
