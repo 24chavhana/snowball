@@ -1,0 +1,341 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Snowball v2 — Intelligent winter travel recovery platform backend
+  (API Gateway HTTP API, Lambda, DynamoDB, S3, Textract, Bedrock, optional SNS).
+
+Parameters:
+  AllowedOrigins:
+    Type: String
+    Default: http://localhost:5173
+    Description: Comma-separated CORS origins (Amplify app URL + localhost).
+  BedrockModelId:
+    Type: String
+    Default: ''
+    Description: Bedrock model ID available in the deployed region (leave empty to use template fallback).
+  EnableNotifyTopic:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+    Description: Set true to provision optional Amazon SNS notifications topic.
+
+Conditions:
+  CreateNotifyTopic: !Equals [!Ref EnableNotifyTopic, 'true']
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    Architectures: [x86_64]
+    MemorySize: 256
+    Timeout: 5
+    Environment:
+      Variables:
+        ITINERARIES_TABLE: !Ref ItinerariesTable
+        TRANSPORT_OPTIONS_TABLE: !Ref TransportOptionsTable
+        TICKETS_BUCKET_NAME: !Ref TicketsBucket
+        BEDROCK_MODEL_ID: !Ref BedrockModelId
+
+Resources:
+  # HTTP API (API Gateway v2) with CORS and throttling (10 rps / burst 20)
+  SnowballApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: !Split [',', !Ref AllowedOrigins]
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [Content-Type]
+        MaxAge: 300
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 10
+        ThrottlingBurstLimit: 20
+
+  # DynamoDB: saved itineraries & plans (7-day TTL, no personal IDs)
+  ItinerariesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: SnowballItineraries
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: itineraryId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: itineraryId
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+
+  # DynamoDB: simulated transport options catalogue
+  TransportOptionsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: TransportOptions
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: routeKey
+          AttributeType: S
+        - AttributeName: optionId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: routeKey
+          KeyType: HASH
+        - AttributeName: optionId
+          KeyType: RANGE
+
+  # Private encrypted S3 bucket for temporary ticket uploads (1-day expiry)
+  TicketsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'snowball-tickets-${AWS::AccountId}-${AWS::Region}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins: !Split [',', !Ref AllowedOrigins]
+            AllowedMethods: [PUT]
+            AllowedHeaders: [Content-Type]
+            MaxAge: 300
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireTicketsAfterOneDay
+            Status: Enabled
+            Prefix: tickets/
+            ExpirationInDays: 1
+
+  # Optional SNS topic for Notify family
+  NotifyTopic:
+    Type: AWS::SNS::Topic
+    Condition: CreateNotifyTopic
+    Properties:
+      TopicName: SnowballRecoveryUpdates
+
+  # ---- Lambda Functions (least-privilege IAM per function) ----
+
+  AnalyzeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: dist/handlers/analyze.handler
+      Events:
+        AnalyzeRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SnowballApi
+            Path: /analyze
+            Method: POST
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        EntryPoints:
+          - src/handlers/analyze.ts
+
+  PlanFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: dist/handlers/plan.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ItinerariesTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref TransportOptionsTable
+      Events:
+        PlanRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SnowballApi
+            Path: /plan
+            Method: POST
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        EntryPoints:
+          - src/handlers/plan.ts
+
+  GetPlanFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: dist/handlers/getPlan.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref ItinerariesTable
+      Events:
+        GetPlanRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SnowballApi
+            Path: /plan/{id}
+            Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        EntryPoints:
+          - src/handlers/getPlan.ts
+
+  WhatIfFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: dist/handlers/whatif.handler
+      Events:
+        WhatIfRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SnowballApi
+            Path: /whatif
+            Method: POST
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        EntryPoints:
+          - src/handlers/whatif.ts
+
+  TicketUploadUrlFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: dist/handlers/ticketUploadUrl.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [s3:PutObject]
+              Resource: !Sub '${TicketsBucket.Arn}/tickets/*'
+      Events:
+        TicketUploadRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SnowballApi
+            Path: /ticket/upload-url
+            Method: POST
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        EntryPoints:
+          - src/handlers/ticketUploadUrl.ts
+
+  TicketParseFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: dist/handlers/ticketParse.handler
+      Timeout: 20
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [s3:GetObject, s3:DeleteObject]
+              Resource: !Sub '${TicketsBucket.Arn}/tickets/*'
+            - Effect: Allow
+              Action:
+                - textract:DetectDocumentText
+                - textract:AnalyzeDocument
+                - textract:StartDocumentTextDetection
+                - textract:GetDocumentTextDetection
+              Resource: '*'
+            - Effect: Allow
+              Action: [bedrock:InvokeModel]
+              Resource: !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/*'
+      Events:
+        TicketParseRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SnowballApi
+            Path: /ticket/parse
+            Method: POST
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        EntryPoints:
+          - src/handlers/ticketParse.ts
+
+  CopilotFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: dist/handlers/copilot.handler
+      Timeout: 20
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [bedrock:InvokeModel]
+              Resource: !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/*'
+      Events:
+        CopilotRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SnowballApi
+            Path: /copilot
+            Method: POST
+        ExplainAliasRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SnowballApi
+            Path: /explain
+            Method: POST
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        EntryPoints:
+          - src/handlers/copilot.ts
+
+  NotifyFunction:
+    Type: AWS::Serverless::Function
+    Condition: CreateNotifyTopic
+    Properties:
+      CodeUri: .
+      Handler: dist/handlers/notify.handler
+      Environment:
+        Variables:
+          NOTIFY_TOPIC_ARN: !Ref NotifyTopic
+      Policies:
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt NotifyTopic.TopicName
+      Events:
+        NotifyRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SnowballApi
+            Path: /notify
+            Method: POST
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        EntryPoints:
+          - src/handlers/notify.ts
+
+Outputs:
+  ApiUrl:
+    Description: HTTP API endpoint URL (set as VITE_API_URL in Amplify)
+    Value: !Sub 'https://${SnowballApi}.execute-api.${AWS::Region}.amazonaws.com'
+  TicketsBucketName:
+    Description: Private S3 bucket for temporary ticket uploads
+    Value: !Ref TicketsBucket
+  ItinerariesTableName:
+    Description: DynamoDB table for itineraries and plans
+    Value: !Ref ItinerariesTable
+  TransportOptionsTableName:
+    Description: DynamoDB table for simulated transport options
+    Value: !Ref TransportOptionsTable
