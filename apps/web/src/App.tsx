@@ -2,6 +2,7 @@ import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { WinterBackground, type BackgroundVariant } from './components/WinterBackground';
 import { Navbar } from './components/Navbar';
+import { SnowballProvider, useSnowball } from './lib/store';
 import { HomePage } from './pages/HomePage';
 import { PlanPage } from './pages/PlanPage';
 import { RadarPage } from './pages/RadarPage';
@@ -19,23 +20,25 @@ function getVariant(pathname: string): BackgroundVariant {
 function AppShell() {
   const location = useLocation();
   const variant = getVariant(location.pathname);
+  const { disruption, loadDemo } = useSnowball();
+  const hasDelayAlert = Boolean(disruption.cancelled) || (disruption.delayMin ?? 0) > 0;
 
   return (
     <div className="relative min-h-screen flex flex-col">
       <WinterBackground variant={variant} />
       <Navbar
-        hasDelayAlert={variant === 'radar' || variant === 'recovery'}
+        hasDelayAlert={hasDelayAlert && (variant === 'radar' || variant === 'recovery')}
         showLoadDemoBtn={variant === 'recovery'}
-        onLoadDemo={() => {}}
+        onLoadDemo={loadDemo}
       />
       <main className="flex-1">
         <Routes>
-          <Route path="/" element={<HomePage onLoadDemo={() => {}} />} />
+          <Route path="/" element={<HomePage onLoadDemo={loadDemo} />} />
           <Route path="/plan" element={<PlanPage />} />
           <Route path="/radar" element={<RadarPage />} />
           <Route path="/recovery" element={<RecoveryPage />} />
           <Route path="/results" element={<ResultsPage />} />
-          <Route path="*" element={<HomePage onLoadDemo={() => {}} />} />
+          <Route path="*" element={<HomePage onLoadDemo={loadDemo} />} />
         </Routes>
       </main>
     </div>
@@ -45,9 +48,11 @@ function AppShell() {
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <HashRouter>
-        <AppShell />
-      </HashRouter>
+      <SnowballProvider>
+        <HashRouter>
+          <AppShell />
+        </HashRouter>
+      </SnowballProvider>
     </MotionConfig>
   );
 }
