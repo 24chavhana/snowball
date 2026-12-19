@@ -15,7 +15,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "batch": "node --experimental-strip-types scripts/run-batch.ts"
+    "batch": "npm run build && node --experimental-strip-types scripts/run-batch.ts"
   },
   "devDependencies": {
     "typescript": "^5.7.2",

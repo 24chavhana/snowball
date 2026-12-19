@@ -1,0 +1,21 @@
+{
+  "seed": 2026,
+  "scenariosRun": 200,
+  "brokenScenarios": 152,
+  "feasibilityRate": 86.8,
+  "avgExtraFare": 1802.3,
+  "deadlinesProtected": 86.8,
+  "sacrificedLowerMomentCount": 86,
+  "runtimeMs": 14.4,
+  "baseline": {
+    "feasibilityRate": 0,
+    "deadlinesProtected": 0
+  },
+  "ticketParsing": {
+    "samples": 10,
+    "fieldsCorrect": 45,
+    "fieldsTotal": 45
+  },
+  "generatedAt": "2026-12-19T12:19:39.191Z",
+  "engineVersion": "1.0.0"
+}
