@@ -122,7 +122,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: .
-      Handler: dist/handlers/analyze.handler
+      Handler: analyze.handler
       Events:
         AnalyzeRoute:
           Type: HttpApi
@@ -142,7 +142,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: .
-      Handler: dist/handlers/plan.handler
+      Handler: plan.handler
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref ItinerariesTable
@@ -167,7 +167,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: .
-      Handler: dist/handlers/getPlan.handler
+      Handler: getPlan.handler
       Policies:
         - DynamoDBReadPolicy:
             TableName: !Ref ItinerariesTable
@@ -190,7 +190,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: .
-      Handler: dist/handlers/whatif.handler
+      Handler: whatif.handler
       Events:
         WhatIfRoute:
           Type: HttpApi
@@ -210,7 +210,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: .
-      Handler: dist/handlers/ticketUploadUrl.handler
+      Handler: ticketUploadUrl.handler
       Policies:
         - Statement:
             - Effect: Allow
@@ -235,7 +235,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: .
-      Handler: dist/handlers/ticketParse.handler
+      Handler: ticketParse.handler
       Timeout: 20
       Policies:
         - Statement:
@@ -271,7 +271,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: .
-      Handler: dist/handlers/copilot.handler
+      Handler: copilot.handler
       Timeout: 20
       Policies:
         - Statement:
@@ -304,7 +304,7 @@ Resources:
     Condition: CreateNotifyTopic
     Properties:
       CodeUri: .
-      Handler: dist/handlers/notify.handler
+      Handler: notify.handler
       Environment:
         Variables:
           NOTIFY_TOPIC_ARN: !Ref NotifyTopic
