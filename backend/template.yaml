@@ -216,7 +216,9 @@ Resources:
               Resource: '*'
             - Effect: Allow
               Action: [bedrock:InvokeModel]
-              Resource: !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/*'
+              Resource:
+                - !Sub 'arn:aws:bedrock:*::foundation-model/*'
+                - !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*'
       Events:
         TicketParseRoute:
           Type: HttpApi
@@ -235,7 +237,9 @@ Resources:
         - Statement:
             - Effect: Allow
               Action: [bedrock:InvokeModel]
-              Resource: !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/*'
+              Resource:
+                - !Sub 'arn:aws:bedrock:*::foundation-model/*'
+                - !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*'
       Events:
         CopilotRoute:
           Type: HttpApi

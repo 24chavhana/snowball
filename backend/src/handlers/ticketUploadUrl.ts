@@ -39,7 +39,6 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
     Key: s3Key,
     ContentType: contentType,
     ContentLength: size,
-    ServerSideEncryption: 'AES256',
   });
 
   const uploadUrl = await getSignedUrl(s3, command, { expiresIn: 300 });

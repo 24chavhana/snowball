@@ -14,7 +14,9 @@ import {
   routeKeyForJourney,
 } from '../lib/common.js';
 
-const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}), {
+  marshallOptions: { removeUndefinedValues: true },
+});
 const ITINERARIES_TABLE = process.env.ITINERARIES_TABLE || 'SnowballItineraries';
 const OPTIONS_TABLE = process.env.TRANSPORT_OPTIONS_TABLE || 'TransportOptions';
 
