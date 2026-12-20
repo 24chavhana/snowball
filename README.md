@@ -2,6 +2,10 @@
 
 > **When fog delays one train, rescue the whole trip.**
 
+**Live app (AWS Amplify):** https://main.d3mhpv6of3t5d3.amplifyapp.com  
+**Repository:** https://github.com/24chavhana/snowball  
+**Backend API (API Gateway HTTP API, `ap-south-1`):** `https://3wcx69a0w5.execute-api.ap-south-1.amazonaws.com`
+
 Snowball is an AWS-powered intelligent travel recovery platform built by team **Frostebyte** for **WeMakeDevs × AWS Builder Center "Winter Hacks 2026"**.
 
 **USP:** *Unlike travel trackers that report individual delays, Snowball reconstructs the entire disrupted journey while protecting the traveller's budget, deadlines and important life events.*

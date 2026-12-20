@@ -6,7 +6,7 @@ Description: >
 
 Parameters:
   AllowedOrigins:
-    Type: String
+    Type: CommaDelimitedList
     Default: http://localhost:5173
     Description: Comma-separated CORS origins (Amplify app URL + localhost).
   BedrockModelId:
@@ -41,7 +41,7 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       CorsConfiguration:
-        AllowOrigins: !Split [',', !Ref AllowedOrigins]
+        AllowOrigins: !Ref AllowedOrigins
         AllowMethods: [GET, POST, OPTIONS]
         AllowHeaders: [Content-Type]
         MaxAge: 300
@@ -98,7 +98,7 @@ Resources:
               SSEAlgorithm: AES256
       CorsConfiguration:
         CorsRules:
-          - AllowedOrigins: !Split [',', !Ref AllowedOrigins]
+          - AllowedOrigins: !Ref AllowedOrigins
             AllowedMethods: [PUT]
             AllowedHeaders: [Content-Type]
             MaxAge: 300
